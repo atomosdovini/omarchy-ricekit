@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-21)
+
+From the marketplace review:
+
+- Locking the session closes RiceKit, stops a capture or region selection on its way and deletes the
+  private files. Nothing is captured while locked, and a picture the lock overtook is dropped.
+- Exports are written to a private temporary folder and get their name in one step that can never
+  replace a file, even one created at the same moment.
+
 ## 1.0.0 (2026-12-21)
 
 First release.

@@ -7,13 +7,32 @@
 #   session.sh grab DIR region           let the user draw a region
 #   session.sh grab DIR clipboard        read an image from the clipboard (only on request)
 #   session.sh grab DIR file PATH        import a picture; the original is only read
+#   session.sh watch                     print "locked" and stop once the session is locked;
+#                                        looks every second, and at once for each line it reads
 #   session.sh hold PICTURE              keep one capture as the next "before" (only on request)
 #   session.sh forget                    delete that kept capture
 #   session.sh clean DIR                 delete a session folder
 #
-# Every command but start and clean prints one JSON object: {"path"} or {"error"}.
+# A grab refuses while the session is locked, and drops a picture that was
+# finished after the lock came: {"error": "locked"}.
+# Every command but start, watch and clean prints one JSON object: {"path"} or {"error"}.
 
 set -u
+# The lock screen is the shell's own; Hyprland also knows about any other one.
+is_locked() {
+  [[ $(timeout 1 omarchy-shell lock isLocked </dev/null 2>/dev/null) == true ]] ||
+    [[ $(timeout 1 hyprctl -j locked </dev/null 2>/dev/null | jq -r '.locked' 2>/dev/null) == true ]]
+}
+if [[ ${1:-} == watch ]]; then
+  until is_locked; do
+    read -rt 1 _
+    # A closed input means the studio is gone.
+    (($? == 1)) && exit
+  done
+  echo locked
+  exit
+fi
+
 # slurp reads its standard input to the end, and the shell never closes it.
 exec </dev/null
 umask 077
@@ -22,6 +41,9 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/ricekit"
 max_bytes=$((80 * 1024 * 1024))
 
 say() { jq -cn --arg k "$1" --arg v "$2" '{($k): $v}'; exit 0; }
+# Dies with this helper, so a cancelled capture leaves no selector on screen
+# and takes no picture later.
+bound() { setpriv --pdeathsig TERM -- "$@"; }
 need() { command -v "$1" >/dev/null 2>&1 || say error "$2"; }
 is_session() { [[ $1 == "$base"/session.* && $1 != *..* && -d $1 && ! -L $1 ]]; }
 
@@ -73,21 +95,24 @@ case ${1:-} in
   grab)
     dir=${2:-} mode=${3:-} arg=${4:-}
     is_session "$dir" || say error "The session folder is gone. Close RiceKit and open it again."
+    is_locked && say error locked
     out=$(mktemp "$dir/shot.XXXXXXXX")
     case $mode in
       monitor | all | region) need grim "grim is missing. Install it to capture the screen." ;;
     esac
     case $mode in
       monitor)
-        if [[ -n $arg ]]; then grim -t ppm -o "$arg" "$out" 2>/dev/null; else grim -t ppm "$out" 2>/dev/null; fi || say error "The screen could not be captured."
+        if [[ -n $arg ]]; then bound grim -t ppm -o "$arg" "$out" 2>/dev/null; else bound grim -t ppm "$out" 2>/dev/null; fi || say error "The screen could not be captured."
         ;;
-      all) grim -t ppm "$out" 2>/dev/null || say error "The screens could not be captured." ;;
+      all) bound grim -t ppm "$out" 2>/dev/null || say error "The screens could not be captured." ;;
       region)
         need slurp "slurp is missing. Install it to capture a region."
-        area=$(slurp 2>/dev/null)
+        bound slurp >"$dir/import" 2>/dev/null
         case $? in 0) ;; 1) say error cancelled ;; *) say error "slurp stopped working. Try again." ;; esac
+        area=$(<"$dir/import"); rm -f -- "$dir/import"
+        is_locked && say error locked
         sleep 0.08 # let the selection outline leave the screen
-        grim -t ppm -g "$area" "$out" 2>/dev/null || say error "The region could not be captured."
+        bound grim -t ppm -g "$area" "$out" 2>/dev/null || say error "The region could not be captured."
         ;;
       clipboard)
         need wl-paste "wl-clipboard is missing. Install it to paste a picture."
@@ -106,6 +131,7 @@ case ${1:-} in
         ;;
       *) say error "Unknown capture mode." ;;
     esac
+    if is_locked; then rm -f -- "$out"; say error locked; fi
     [[ -s $out ]] && say path "$out" || say error "The capture came back empty."
     ;;
   *) exit 2 ;;

@@ -45,6 +45,46 @@ echo '{}' | "$export" text "$work/out ☕" s.ricekit.json >/dev/null; p=$(echo '
 check "text files get a free name too" '[[ $p == */s-2.ricekit.json ]]'
 check "detector works without a desktop" 'env -u HYPRLAND_INSTANCE_SIGNATURE PATH=/usr/bin "$here/helpers/detect.sh" | jq -e "type == \"object\"" >/dev/null'
 
+# Someone else takes the name while the picture is being written.
+real=$(command -v magick)
+mkdir -p "$work/race" "$work/slow"; printf '#!/bin/bash\n"%s" "$@"; echo theirs >"%s/race/r.png"\n' "$real" "$work" >"$work/slow/magick"; chmod +x "$work/slow/magick"
+frame; p=$(PATH="$work/slow:$PATH" "$export" save "$work/frame.ppm" "$work/race" r.png png | jq -r .path)
+check "never replaces a file that appears meanwhile" '[[ $(<"$work/race/r.png") == theirs && $p == */r-2.png && -s $p ]]'
+echo keep >"$work/target"; ln -s "$work/target" "$work/race/l.png"
+frame; p=$("$export" save "$work/frame.ppm" "$work/race" l.png png | jq -r .path)
+check "never writes through a link" '[[ $(<"$work/target") == keep && $p == */l-2.png ]]'
+mkdir "$work/nolink"; printf '#!/bin/bash\nexit 1\n' >"$work/nolink/ln"; chmod +x "$work/nolink/ln"
+frame; p=$(PATH="$work/nolink:$PATH" "$export" save "$work/frame.ppm" "$work/race" l.png png | jq -r .path)
+check "works without hard links" '[[ $p == */l-3.png && -s $p && $(<"$work/target") == keep ]]'
+check "leaves no temporary files" '[[ -z $(find "$work/race" "$work/out ☕" -name ".ricekit*") ]]'
+check "files get ordinary permissions" '[[ $(stat -c %a "$p") == $(printf %o $((0666 & ~$(umask)))) ]]'
+
+# Cancelling a region (as locking does) takes the selector down with it.
+dir=$("$session" start); mkdir "$work/sel"; printf '#!/bin/bash\necho $$ >"%s/pid"; exec sleep 30\n' "$work" >"$work/sel/slurp"; chmod +x "$work/sel/slurp"
+PATH="$work/sel:$PATH" "$session" grab "$dir" region >/dev/null & job=$!
+sleep 0.3; kill $job; wait $job 2>/dev/null; sleep 0.1
+check "a cancelled region leaves no selector behind" '[[ -s "$work/pid" ]] && ! kill -0 "$(<"$work/pid")" 2>/dev/null'
+"$session" clean "$dir"
+
+# A locked session is never captured. The lock and the camera are stand-ins:
+# the lock is a file, and the second camera locks while it takes the picture.
+mkdir "$work/lock" "$work/late-lock"
+printf '#!/bin/bash\n[[ -e "%s/locked" ]] && echo true || echo false\n' "$work" >"$work/lock/omarchy-shell"
+printf '#!/bin/bash\necho "{\\"locked\\": false}"\n' >"$work/lock/hyprctl"
+printf '#!/bin/bash\necho picture >"${@: -1}"\n' >"$work/lock/grim"
+printf '#!/bin/bash\necho picture >"${@: -1}"; touch "%s/locked"\n' "$work" >"$work/late-lock/grim"
+chmod +x "$work"/lock/* "$work"/late-lock/*
+dir=$("$session" start); P="$work/lock:$PATH"
+check "captures while unlocked" 'PATH="$P" "$session" grab "$dir" monitor X | jq -e .path >/dev/null'; rm -f "$dir"/shot.*
+check "drops a capture the lock overtook" '[[ $(PATH="$work/late-lock:$P" "$session" grab "$dir" monitor X | jq -r .error) == locked && -z $(find "$dir" -type f) ]]'
+check "refuses to capture while locked" '[[ $(PATH="$P" "$session" grab "$dir" monitor X | jq -r .error) == locked && -z $(find "$dir" -type f) ]]'
+rm "$work/locked"; mkfifo "$work/in"; PATH="$P" "$session" watch <"$work/in" >"$work/watch" & w=$!
+exec 9>"$work/in"; sleep 0.2; touch "$work/locked"; echo >&9; sleep 0.2
+check "the watcher answers at once when asked" '[[ $(<"$work/watch") == locked ]]'
+rm "$work/locked"; exec 9>&-; wait $w
+check "the watcher stops with the studio" 'PATH="$P" timeout 1 "$session" watch </dev/null; [[ $? == 0 ]]'
+"$session" clean "$dir"
+
 # The studio is gone half way through an export: the file still arrives, the
 # desktop is told, and the private folder goes. notify-send is a stand-in.
 mkdir "$work/bin"; printf '#!/bin/bash\necho "$*" >>"%s/notes"\n' "$work" >"$work/bin/notify-send"; chmod +x "$work/bin/notify-send"

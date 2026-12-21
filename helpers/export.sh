@@ -36,49 +36,62 @@ folder() {
   printf '%s' "$dir"
 }
 
-# Claims a free name first, so two exports in one second cannot collide.
-claim() {
-  local dir=$1 name=$2 stem ext path n=1
+# The file is made in a folder only this user can enter, next to where it will
+# live, and gets its name in one step once it is complete. That step fails when
+# the name is taken, whoever took it and whenever, so nothing is ever replaced.
+stage() {
+  desk=$(mktemp -d "$1/.ricekit.XXXXXXXX" 2>/dev/null) || say error "That folder cannot be written to."
+  made="$desk/file"
+}
+unstage() { [[ -n ${desk:-} ]] && rm -f -- "$made" && rmdir -- "$desk" 2>/dev/null; }
+publish() {
+  local dir=$1 name=$2 stem ext n=1
   stem=${name%%.*} ext=${name#*.}
+  chmod "$(printf '%o' $((0666 & ~$(umask))))" "$made"
   path="$dir/$name"
-  until (set -o noclobber; : >"$path") 2>/dev/null; do
+  until ln -T -- "$made" "$path" 2>/dev/null; do
+    if [[ ! -e $path && ! -L $path ]]; then
+      # No hard links on this file system (FAT, some network shares). A rename
+      # that refuses to replace is the same single step.
+      mv -T --no-copy --update=none-fail -- "$made" "$path" 2>/dev/null && return
+      [[ -e $path || -L $path ]] || return 1
+    fi
     ((++n > 99)) && return 1
     path="$dir/$stem-$n.$ext"
   done
-  printf '%s' "$path"
 }
 
 case ${1:-} in
   save)
     frame=$2 format=$5
     sized "${6:-}"
-    trap 'rm -f -- "$frame"' EXIT
+    trap 'rm -f -- "$frame"; unstage' EXIT
     dir=$(folder "$3") || exit
     [[ $dir == /* ]] || { printf '%s' "$dir"; exit 0; }
     [[ $4 == */* ]] && say error "Bad file name."
-    path=$(claim "$dir" "$4") || say error "That folder cannot be written to."
+    stage "$dir"
     ok=1
     if command -v magick >/dev/null 2>&1; then
       case $format in
-        png) magick "$frame" "${trim[@]}" -strip -define png:compression-level=3 -define png:compression-filter=5 "png:$path" 2>/dev/null ;;
-        jpg) magick "$frame" "${trim[@]}" -strip -quality 93 -sampling-factor 4:4:4 "jpeg:$path" 2>/dev/null ;;
-        webp) magick "$frame" "${trim[@]}" -strip -quality 92 -define webp:method=3 "webp:$path" 2>/dev/null ;;
+        png) magick "$frame" "${trim[@]}" -strip -define png:compression-level=3 -define png:compression-filter=5 png:- 2>/dev/null >"$made" ;;
+        jpg) magick "$frame" "${trim[@]}" -strip -quality 93 -sampling-factor 4:4:4 jpeg:- 2>/dev/null >"$made" ;;
+        webp) magick "$frame" "${trim[@]}" -strip -quality 92 -define webp:method=3 webp:- 2>/dev/null >"$made" ;;
         *) false ;;
       esac || ok=0
     else
       # Without ImageMagick the frame arrives as PNG already.
-      [[ $format == png && $(head -c4 "$frame" | tail -c3) == PNG ]] && cat -- "$frame" >"$path" || ok=0
+      [[ $format == png && $(head -c4 "$frame" | tail -c3) == PNG ]] && cat -- "$frame" >"$made" || ok=0
     fi
-    if ((ok)) && [[ -s $path ]]; then say path "$path" "$(stat -c %s -- "$path")"; fi
-    rm -f -- "$path"
+    if ((ok)) && [[ -s $made ]] && publish "$dir" "$4"; then say path "$path" "$(stat -c %s -- "$path")"; fi
     say error "The picture could not be written. Check the free space in that folder."
     ;;
   text)
     dir=$(folder "$2") || exit
     [[ $dir == /* ]] || { printf '%s' "$dir"; exit 0; }
     [[ $3 == */* ]] && say error "Bad file name."
-    path=$(claim "$dir" "$3") || say error "That folder cannot be written to."
-    cat >"$path" || { rm -f -- "$path"; say error "The file could not be written."; }
+    trap unstage EXIT
+    stage "$dir"
+    cat >"$made" && publish "$dir" "$3" || say error "The file could not be written."
     say path "$path" "$(stat -c %s -- "$path")"
     ;;
   copy)

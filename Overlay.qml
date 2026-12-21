@@ -20,6 +20,8 @@ Item {
     property string omarchyPath: ""
     property var service: null
     property bool opened: false
+    // Nothing is captured, shown or drawn while the session is locked.
+    property bool locked: false
 
     readonly property string helpers: decodeURIComponent(Qt.resolvedUrl("helpers").toString().replace(/^file:\/\//, ""))
     property string monitor: ""
@@ -34,6 +36,7 @@ Item {
         try { p = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
         trace = p.trace === true
         opened = true
+        locked = false
         var focused = Hyprland.focusedMonitor
         monitor = typeof p.monitor === "string" && /^[A-Za-z0-9_.:-]{1,64}$/.test(p.monitor) ? p.monitor : focused ? focused.name : ""
         var doc = settings.load()
@@ -49,20 +52,35 @@ Item {
         window.shown = false
         opened = false
     }
+    // The session was locked: stop a capture on its way, let go of every
+    // picture, delete the private files and close.
+    function seal() {
+        if (locked) return
+        locked = true
+        away.stop()
+        window.shown = false
+        capture.end()
+        studio.empty()
+        dismiss()
+    }
+    // Every way back onto the screen goes through here.
+    function show() { if (opened && !locked) window.shown = true }
     function dismiss() { if (shell) shell.hide(manifest ? manifest.id : "io.github.atomosdovini.ricekit"); else close() }
 
     function grab(mode, arg) {
+        if (locked || !opened) return
         capture.grab(mode, arg, function (url) {
+            // The lock may have come while the helper was working.
+            if (root.locked || !root.opened) return
             root.log("captured")
             studio.taken = new Date()
             studio.take(url, mode === "monitor")
-            if (window.shown) return
-            window.shown = true
-        }, function () { if (studio.captureUrl === "") root.dismiss(); else window.shown = true })
+            root.show()
+        }, function () { if (studio.captureUrl === "") root.dismiss(); else root.show() })
     }
     // Screens are captured with the studio out of the way.
     function again(mode, arg) {
-        if (capture.busy) return
+        if (capture.busy || locked) return
         if (mode === "file" || mode === "clipboard") return grab(mode, arg)
         if (mode === "monitor") { arg = arg || monitor; monitor = arg }
         // The theme or the windows may have changed since the last one.
@@ -73,12 +91,13 @@ Item {
     }
     Timer { id: away; property var next; interval: 220; onTriggered: next() }
 
-    Session { id: capture; helpers: root.helpers; onFailed: function (m) { root.report(m) } }
+    Session { id: capture; helpers: root.helpers; watching: root.opened; onFailed: function (m) { root.report(m) } onLocked: root.seal() }
     Detector { id: detector; helpers: root.helpers; onFailed: function (m) { studio.fail(m) } onReadyChanged: root.log("detected") }
     Store { id: settings }
     // Before the studio is up, a message has to go through the desktop.
     function report(message) {
-        if (studio.captureUrl !== "") { window.shown = true; studio.fail(message); return }
+        if (locked || !opened) return
+        if (studio.captureUrl !== "") { root.show(); studio.fail(message); return }
         Quickshell.execDetached(["notify-send", "-a", "RiceKit", "RiceKit", message])
         dismiss()
     }
@@ -95,8 +114,11 @@ Item {
         Studio {
             id: studio
             anchors.fill: parent
+            // A lock screen takes the keyboard away from every other window.
+            Window.onActiveChanged: if (!Window.active) capture.look()
             session: capture; setup: detector; store: settings
             helpers: root.helpers
+            locked: root.locked
             density: window.devicePixelRatio
             version: root.manifest && root.manifest.version ? root.manifest.version : "1.0.0"
             onQuit: root.dismiss()

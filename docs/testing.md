@@ -33,6 +33,7 @@ Open with `'{"trace": true}'` and watch `journalctl --user -f | grep -i ricekit`
 - [ ] A cover shows in every template, in the file and in the clipboard
 - [ ] Pixelate and Blur leave no readable text on a password-sized line
 - [ ] `ls $XDG_RUNTIME_DIR/ricekit` is empty after closing, exporting and cancelling
+- [ ] Lock with the studio open, and while drawing a region: RiceKit is gone after unlocking
 - [ ] The setup file holds no path, address or hardware
 
 **Export**

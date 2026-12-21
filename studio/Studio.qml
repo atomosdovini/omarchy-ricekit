@@ -20,6 +20,7 @@ FocusScope {
     required property var store
     property string helpers
     property string version
+    property bool locked: false
     readonly property string captureUrl: doc.capture
     readonly property string beforeUrl: doc.before
     property date taken: new Date()
@@ -50,6 +51,11 @@ FocusScope {
     // keeps its covers.
     function take(url, live) {
         doc = Object.assign({}, doc, { capture: url, live: live ? url : "", redactions: [], crop: null })
+        past = []; future = []; lastKey = ""
+    }
+    // Lets go of every picture, history included.
+    function empty() {
+        doc = Object.assign({}, doc, { capture: "", before: "", live: "", redactions: [], beforeRedactions: [], crop: null })
         past = []; future = []; lastKey = ""
     }
     function putBefore(url) { if (url !== beforeUrl) apply({ before: url, beforeRedactions: [] }) }
@@ -146,7 +152,7 @@ FocusScope {
     readonly property string wanted: pixels.w + "x" + pixels.h
     property string lastPath: ""
     function render(then) {
-        if (working || !shot.ready || !scene.ready) return
+        if (locked || working || !shot.ready || !scene.ready) return
         if (doc.template === "compare" && !beforeTexture) return toast.fail("Choose a “before” picture first")
         working = true
         var t0 = Date.now(), alpha = scene.transparent, frame = session.frame()
@@ -154,6 +160,8 @@ FocusScope {
         // and ImageMagick compresses it without holding up the studio.
         var file = frame + (alpha || !magick ? ".png" : ".ppm")
         var ok = scene.grabToImage(function (grab) {
+            // Locked while the picture was being drawn: it goes nowhere.
+            if (locked) { working = false; return }
             if (!grab.saveToFile(file)) { working = false; toast.fail("The picture could not be written. Check the free space in memory."); return }
             then(file, t0)
         }, Qt.size(Math.ceil(pixels.w / density), Math.ceil(pixels.h / density)))

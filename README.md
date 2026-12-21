@@ -167,6 +167,7 @@ omarchy-shell shell toggle io.github.atomosdovini.ricekit '{"template": "card"}'
 - The clipboard is read only when you choose *Paste a picture*.
 - Captures sit in a private folder in memory (`$XDG_RUNTIME_DIR/ricekit`), deleted when RiceKit closes.
   If the shell crashes, the next start deletes them.
+- Locking the session closes RiceKit, cancels a capture on its way and deletes its captures.
 - The "Made with RiceKit" credit is a switch, for pictures and for text.
 
 ## Requirements
@@ -182,7 +183,8 @@ Omarchy 4.6 or newer. Everything RiceKit uses ships with it:
 | `imagemagick` | Compressing, importing | Export to PNG only |
 | `curl` | *Check links* | Links stay out |
 
-Nothing runs while RiceKit is closed. The shell loads it when you open it and unloads it after.
+Nothing runs while RiceKit is closed. The shell loads it when you open it and unloads it after. While
+it is open, a small helper checks once a second whether the session was locked.
 
 ## Troubleshooting
 

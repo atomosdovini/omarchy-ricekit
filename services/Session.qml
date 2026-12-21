@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // The private folder a capture lives in, and the helper that fills it.
 Item {
@@ -8,7 +9,12 @@ Item {
     property string dir: ""
     property int serial: 0
     readonly property alias busy: job.running
+    // While true, the session's lock is watched.
+    property bool watching: false
     signal failed(string message)
+    signal locked()
+    // Looks at the lock now instead of within the next second.
+    function look() { if (watch.running) watch.write("\n") }
 
     function start(callback) {
         job.start([helpers + "/session.sh", "start"], function (out) {
@@ -17,10 +23,18 @@ Item {
             else root.failed("RiceKit could not create its private folder.")
         })
     }
+    // Stops whatever is running and deletes the folder now.
+    function end() {
+        job.cancel()
+        if (dir) Quickshell.execDetached([helpers + "/session.sh", "clean", dir])
+        dir = ""
+    }
     // callback(url). A cancelled region is not an error.
     function grab(mode, arg, callback, cancelled) {
+        if (!dir) return false
         return job.ask([helpers + "/session.sh", "grab", dir, mode, arg || ""], function (r) {
             if (r.path) callback(root.url(r.path))
+            else if (r.error === "locked") root.locked()
             else if (r.error === "cancelled") { if (cancelled) cancelled() }
             else { root.failed(r.error); if (cancelled) cancelled() }
         })
@@ -32,6 +46,13 @@ Item {
     function path(url) { return decodeURIComponent(String(url).replace(/^file:\/\//, "")) }
 
     Job { id: job }
+    Process {
+        id: watch
+        command: [root.helpers + "/session.sh", "watch"]
+        running: root.watching
+        stdinEnabled: true
+        stdout: SplitParser { onRead: function (line) { if (line === "locked") root.locked() } }
+    }
     // Outlives this item, so closing in the middle of a capture still cleans up.
-    Component.onDestruction: if (dir) Quickshell.execDetached([helpers + "/session.sh", "clean", dir])
+    Component.onDestruction: end()
 }

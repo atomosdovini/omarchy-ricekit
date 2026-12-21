@@ -18,6 +18,8 @@ Process {
         running = true
         return true
     }
+    // Stops the program and forgets who was waiting for it.
+    function cancel() { done = null; running = false }
     // The helpers answer with one JSON object.
     function ask(argv, callback, text) {
         return start(argv, function (out) {
