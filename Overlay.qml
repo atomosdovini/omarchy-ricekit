@@ -74,7 +74,7 @@ Item {
     Timer { id: away; property var next; interval: 220; onTriggered: next() }
 
     Session { id: capture; helpers: root.helpers; onFailed: function (m) { root.report(m) } }
-    Setup { id: detector; helpers: root.helpers; onFailed: function (m) { studio.fail(m) } onReadyChanged: root.log("detected") }
+    Detector { id: detector; helpers: root.helpers; onFailed: function (m) { studio.fail(m) } onReadyChanged: root.log("detected") }
     Store { id: settings }
     // Before the studio is up, a message has to go through the desktop.
     function report(message) {
