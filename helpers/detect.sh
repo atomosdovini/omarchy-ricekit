@@ -39,7 +39,8 @@ trap 'rm -rf "$work"' EXIT
     json hyprctl -j version >"$work/wm"
     json hyprctl -j monitors >"$work/monitors"
     json hyprctl -j layers >"$work/layers"
-    json hyprctl -j clients >"$work/clients"
+    # Titles are dropped here, before anything is written down.
+    json hyprctl -j clients | jq -c 'if type == "array" then map({class, at, size, hidden, workspace, monitor}) else null end' >"$work/clients"
     for o in general:gaps_in general:gaps_out general:border_size decoration:rounding; do json hyprctl -j getoption "$o"; echo; done >"$work/options"
   fi ) &
 wait

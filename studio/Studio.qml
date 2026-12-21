@@ -20,8 +20,8 @@ FocusScope {
     required property var store
     property string helpers
     property string version
-    property string captureUrl: ""
-    property string beforeUrl: ""
+    readonly property string captureUrl: doc.capture
+    readonly property string beforeUrl: doc.before
     property date taken: new Date()
     signal quit()
     signal recapture(string mode, string arg)
@@ -46,6 +46,14 @@ FocusScope {
     function undo() { if (!past.length) return; future = future.concat([doc]); doc = past[past.length - 1]; past = past.slice(0, -1); lastKey = "" }
     function redo() { if (!future.length) return; past = past.concat([doc]); doc = future[future.length - 1]; future = future.slice(0, -1); lastKey = "" }
 
+    // A new capture starts clean, in one step: until it exists, the old picture
+    // keeps its covers.
+    function take(url, live) {
+        doc = Object.assign({}, doc, { capture: url, live: live ? url : "", redactions: [], crop: null })
+        past = []; future = []; lastKey = ""
+    }
+    function putBefore(url) { if (url !== beforeUrl) apply({ before: url, beforeRedactions: [] }) }
+
     // What the document says about this desktop
     readonly property var allRows: Fields.rows(setup.found, doc.fields, doc.order)
     readonly property var byId: { var m = {}; allRows.forEach(function (r) { m[r.id] = r }); return m }
@@ -62,7 +70,7 @@ FocusScope {
     readonly property var marks: doc.marks || landmarks
     readonly property var swatches: Palette.swatches(setup.palette)
     readonly property var pixels: scene.pixels
-    property bool imported: false
+    readonly property bool imported: doc.live === "" || doc.live !== doc.capture
 
     function field(id, change) { var f = Object.assign({}, doc.fields); f[id] = Object.assign({}, f[id], change); return f }
     function editField(id, text) { apply({ fields: field(id, { v: text }) }, "field " + id) }
@@ -78,15 +86,17 @@ FocusScope {
     function showPlugin(id, on) { var p = Object.assign({}, doc.plugins); p[id] = on; set("plugins", p) }
     function editMark(i, change) { var m = Doc.clone(marks); m[i] = Object.assign(m[i], change); apply({ marks: m }, "mark " + i + Object.keys(change).join()) }
     function dropMark(i) { set("marks", marks.filter(function (_, k) { return k !== i })) }
-    function addMark() { set("marks", Doc.clone(marks).concat([{ kind: "user", label: "Label", value: "Name", x: 0.5, y: 0.5 }])) }
+    function addMark() { set("marks", Doc.clone(marks).concat([Object.assign({ kind: "user", label: "Label", value: "Name" }, Geometry.outOfCrop({ x: 0.5, y: 0.5 }, doc.crop))])) }
+    // The number a mark has on the drawing, or nothing when a crop cut it away.
+    function markNumber(i) { var n = 0; for (var k = 0; k <= i; k++) if (marks[k] && Geometry.inCrop(marks[k], doc.crop)) n++; return marks[i] && Geometry.inCrop(marks[i], doc.crop) ? n : 0 }
 
     // A template brings its own shape along, unless the user picked another.
     function template(id) {
-        if (id === doc.template) return
+        if (id === doc.template || !Doc.known(id)) return
         var c = { template: id }
         if (doc.aspect === Doc.template(doc.template).aspect) c.aspect = Doc.template(id).aspect
+        if (id === "compare" && !beforeUrl && store.held) { c.before = store.held; c.beforeRedactions = [] }
         apply(c)
-        if (id === "compare" && !beforeUrl && store.held) beforeUrl = store.held
     }
     function stepTemplate(d) { var t = Doc.TEMPLATES, i = t.findIndex(function (x) { return x.id === doc.template }); template(t[(i + d + t.length) % t.length].id) }
     function stepAspect(d) { var a = aspects, i = a.findIndex(function (x) { return x.id === doc.aspect }); set("aspect", a[(i + d + a.length) % a.length].id) }
@@ -104,15 +114,19 @@ FocusScope {
     function restyle() { var d = Doc.pick(Doc.defaults(), Doc.STYLE_KEYS); delete d.template; d.aspect = Doc.template(doc.template).aspect; apply(d) }
 
     // Pictures
-    function pickBefore() { picker.show("picture", "Choose the “before” picture", function (url) { session.grab("file", session.path(url), function (u) { beforeUrl = u; set("beforeRedactions", []) }) }) }
+    function pickBefore() { picker.show("picture", "Choose the “before” picture", function (url) { session.grab("file", session.path(url), putBefore) }) }
     function pickPicture() { picker.show("picture", "Open a picture of a desktop", function (url) { recapture("file", session.path(url)) }) }
-    function hold() { session.hold(captureUrl, function (url) { store.held = url; toast.say("Kept. Change your theme, then open Before & After") }) }
-    function forget() { session.forget(function () { if (beforeUrl === store.held) beforeUrl = ""; store.held = ""; toast.say("Deleted") }) }
-    function swap() { var a = captureUrl; captureUrl = beforeUrl; beforeUrl = a; apply({ redactions: doc.beforeRedactions, beforeRedactions: doc.redactions, crop: null }) }
+    function hold() { session.hold(captureUrl, function (url) {
+        // The same file with a new picture in it has to be read again.
+        if (beforeUrl === url) { doc = Object.assign({}, doc, { before: "", beforeRedactions: [] }); doc = Object.assign({}, doc, { before: url }); past = []; future = [] }
+        store.held = url; toast.say("Kept. Change your theme, then open Before & After") }) }
+    function forget() { session.forget(function () { if (beforeUrl === store.held) putBefore(""); store.held = ""; toast.say("Deleted") }) }
+    function swap() { apply({ capture: beforeUrl, before: captureUrl, redactions: doc.beforeRedactions, beforeRedactions: doc.redactions, crop: null }) }
     function pickFolder() { picker.show("folder", "Where should pictures go?", function (url) { set("folder", session.path(url)) }) }
 
     // Text and setup files
     property bool postEdited: false
+    property string postDraft: ""
     readonly property var shared: ({ title: doc.title || (byId.theme && byId.theme.value ? byId.theme.value + " on Omarchy" : "My Omarchy setup"), author: doc.author, note: doc.note, rows: rows, plugins: featured, palette: setup.palette, themeUrl: doc.themeUrl, wallpaperUrl: doc.wallpaperUrl, credit: doc.credit, version: version })
     readonly property string postText: Share.compose(doc.textFormat, shared)
     function copy(text) { Quickshell.execDetached(["wl-copy", "--", text]) }
@@ -120,7 +134,7 @@ FocusScope {
     function checkLinks() { var n = unverified.length; setup.check(unverified, function (ok) { toast.say(ok === n ? "All links are public" : ok + " of " + n + " links are public. The rest stay out") }) }
     function saveSetup() {
         var name = Geometry.fileName(byId.theme.value, new Date(), "ricekit.json")
-        exporter.ask([helpers + "/export.sh", "text", doc.folder, name], function (r) { if (r.path) toast.say("Setup file saved", r.path); else toast.fail(r.error) }, JSON.stringify(SetupFile.build(shared), null, 2) + "\n")
+        writer.ask([helpers + "/export.sh", "text", doc.folder, name], function (r) { if (r.path) toast.say("Setup file saved", r.path); else toast.fail(r.error) }, JSON.stringify(SetupFile.build(shared), null, 2) + "\n")
     }
     function pickSetup() { picker.show("setup", "Open a setup file", function (url) { reader.open(session.path(url)) }) }
 
@@ -146,11 +160,18 @@ FocusScope {
         if (!ok) { working = false; toast.fail("The picture could not be drawn.") }
     }
     property bool magick: true
+    // In a session of its own the helper outlives the studio: closing right
+    // after an export neither loses the file nor the clipboard.
+    function deliver(argv, callback) {
+        if (exporter.ask(["setsid", "-f", "-w", helpers + "/export.sh"].concat(argv), callback)) return
+        working = false
+        toast.fail("RiceKit is still busy. Try again.")
+    }
     function save() {
         render(function (file, t0) {
             var format = magick ? doc.format : "png"
             var name = Geometry.fileName(byId.theme.value, new Date(), format)
-            exporter.ask([helpers + "/export.sh", "save", file, doc.folder, name, format, wanted], function (r) {
+            deliver(["save", file, doc.folder, name, format, wanted], function (r) {
                 working = false
                 if (!r.path) return toast.fail(r.error)
                 lastPath = r.path
@@ -163,7 +184,7 @@ FocusScope {
     }
     function copyPicture() {
         render(function (file, t0) {
-            exporter.ask([helpers + "/export.sh", "copy", file, wanted], function (r) {
+            deliver(["copy", file, wanted], function (r) {
                 working = false
                 if (r.error) return toast.fail(r.error)
                 flash.restart()
@@ -175,6 +196,7 @@ FocusScope {
     function reveal(path) { Quickshell.execDetached(["xdg-open", path.replace(/\/[^\/]*$/, "")]); quit() }
 
     Job { id: exporter }
+    Job { id: writer }
     Job { id: probe; Component.onCompleted: start(["sh", "-c", "command -v magick"], function (o) { st.magick = o.trim() !== "" }) }
     Job {
         id: reader
@@ -241,6 +263,9 @@ FocusScope {
     readonly property var beforeTexture: beforeUrl !== "" && beforeShot.ready ? beforeShot.texture : null
     ShotSource { id: shot; source: st.captureUrl; redactions: st.doc.redactions; crop: st.doc.crop }
     ShotSource { id: beforeShot; source: st.beforeUrl; redactions: st.doc.beforeRedactions }
+
+    // Hiding the window drops the baked textures. Bake them again on return.
+    function redraw() { shot.refresh(); beforeShot.refresh() }
 
     // Layout
     readonly property bool narrow: width < 1000
@@ -362,13 +387,15 @@ FocusScope {
                     MouseArea {
                         id: handle
                         required property int index
-                        readonly property var mark: st.marks[index] || ({ x: 0, y: 0 })
+                        readonly property var spot: st.marks[index] ? Geometry.inCrop(st.marks[index], st.doc.crop) : null
+                        readonly property var mark: spot || ({ x: 0, y: 0 })
+                        visible: spot !== null
                         x: tools.at.x + mark.x * tools.at.width - 26; y: tools.at.y + mark.y * tools.at.height - 26; width: 52; height: 52
                         cursorShape: Qt.SizeAllCursor; preventStealing: true; hoverEnabled: true
                         onPositionChanged: function (e) {
                             if (!pressed) return
                             var p = mapToItem(tools, e.x, e.y)
-                            st.editMark(index, { x: Geometry.clamp((p.x - tools.at.x) / tools.at.width, 0, 1), y: Geometry.clamp((p.y - tools.at.y) / tools.at.height, 0, 1) })
+                            st.editMark(index, Geometry.outOfCrop({ x: Geometry.clamp((p.x - tools.at.x) / tools.at.width, 0.001, 0.999), y: Geometry.clamp((p.y - tools.at.y) / tools.at.height, 0.001, 0.999) }, st.doc.crop))
                         }
                         Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border.width: 3; border.color: Commons.Color.accent; visible: handle.containsMouse || handle.pressed }
                     }

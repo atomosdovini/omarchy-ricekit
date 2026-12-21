@@ -6,7 +6,7 @@
 var TEMPLATES = [
     { id: "studio", name: "Studio", note: "Product shot with a caption", aspect: "16:9" },
     { id: "blueprint", name: "Blueprint", note: "Measured, numbered, annotated", aspect: "16:9" },
-    { id: "bento", name: "Bento", note: "Desktop, colours, type, plugins", aspect: "16:9" },
+    { id: "bento", name: "Bento", note: "Desktop, colors, type, plugins", aspect: "16:9" },
     { id: "terminal", name: "Terminal", note: "A fetch, with a picture", aspect: "16:9" },
     { id: "magazine", name: "Magazine", note: "Big type, inverted page", aspect: "4:5" },
     { id: "cinema", name: "Cinema", note: "Afloat over your wallpaper", aspect: "16:9" },
@@ -19,8 +19,11 @@ var STYLE_KEYS = ["template", "aspect", "custom", "size", "format", "background"
     "border", "borderColor", "shotScale", "alignX", "alignY", "font", "textScale", "ink", "showPalette", "showMeta", "credit", "seamMode", "tilt"]
 var REMEMBER_KEYS = STYLE_KEYS.concat(["author", "folder", "fields", "plugins", "textFormat", "order"])
 
+// The pictures are part of the document, next to their covers: undo can never
+// bring one back without the other. `live` is the capture detection describes.
 function defaults() {
     return {
+        capture: "", before: "", live: "",
         template: "studio", aspect: "16:9", custom: "", size: "1440", format: "png",
         background: "auto", color: "", color2: "", image: "",
         pad: 0.5, radius: 0.35, shadow: 0.55, soft: 0.5, border: 0, borderColor: "", shotScale: 1, alignX: 0.5, alignY: 0.5,
@@ -45,6 +48,7 @@ var CHOICES = {
 }
 var UNIT = ["pad", "radius", "shadow", "soft", "border", "alignX", "alignY", "tilt", "seam"]
 
+function known(id) { return CHOICES.template.indexOf(id) >= 0 }
 function template(id) {
     for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === id) return TEMPLATES[i]
     return TEMPLATES[0]

@@ -13,7 +13,7 @@ Item {
     readonly property color ink: s.roles.ink
     readonly property color rule: s.roles.accent
     readonly property color soft: s.roles.soft
-    readonly property var marks: s.doc.marks || s.landmarks
+    readonly property var marks: s.marks
     readonly property bool side: s.wide
 
     // Drafting grid

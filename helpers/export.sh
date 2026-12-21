@@ -10,7 +10,17 @@
 set -u
 trim=()
 sized() { [[ $1 =~ ^[0-9]{2,5}x[0-9]{2,5}$ ]] && trim=(-crop "$1+0+0" +repage); }
-say() { jq -cn --arg k "$1" --arg v "$2" --argjson b "${3:-0}" '{($k): $v, bytes: $b}'; exit 0; }
+say() {
+  # The studio was closed before this finished: say it on the desktop instead.
+  if ! kill -0 "$PPID" 2>/dev/null; then tell "$@"; exit 0; fi
+  jq -cn --arg k "$1" --arg v "$2" --argjson b "${3:-0}" '{($k): $v, bytes: $b}'
+  exit 0
+}
+tell() {
+  local text=$2
+  [[ $1 == path ]] && text=${2:+Saved to $2} && text=${text:-Copied. Paste it anywhere}
+  command -v notify-send >/dev/null 2>&1 && notify-send -a RiceKit RiceKit "$text"
+}
 
 folder() {
   local dir=$1

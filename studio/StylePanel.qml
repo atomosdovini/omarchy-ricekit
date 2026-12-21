@@ -16,7 +16,7 @@ Scroll {
         Flow {
             width: parent.width; spacing: 6
             Btn { text: "Choose picture"; onPressed: root.st.pickBefore() }
-            Btn { visible: root.st.store.held !== "" && root.st.beforeUrl !== root.st.store.held; text: "Use kept capture"; onPressed: root.st.beforeUrl = root.st.store.held }
+            Btn { visible: root.st.store.held !== "" && root.st.beforeUrl !== root.st.store.held; text: "Use kept capture"; onPressed: root.st.putBefore(root.st.store.held) }
             Btn { visible: root.st.beforeUrl !== ""; text: "Swap"; onPressed: root.st.swap() }
         }
         Txt { width: parent.width; dim: true; wrapMode: Text.WordWrap; visible: root.st.beforeUrl === ""; text: "To compare two themes: keep this capture, change theme, open RiceKit again." }
@@ -46,7 +46,7 @@ Scroll {
                 required property int index
                 readonly property var mark: root.st.marks[index] || ({ label: "", value: "" })
                 width: parent.width; spacing: 4
-                Txt { width: 16; text: line.index + 1; dim: true; anchors.verticalCenter: parent.verticalCenter }
+                Txt { width: 16; text: root.st.markNumber(line.index) || "–"; dim: true; anchors.verticalCenter: parent.verticalCenter }
                 Entry { width: (parent.width - 60) * 0.42; value: line.mark.label; label: "Mark label"; onEdited: function (t) { root.st.editMark(line.index, { label: t }) } }
                 Entry { width: (parent.width - 60) * 0.58; value: line.mark.value; label: "Mark value"; onEdited: function (t) { root.st.editMark(line.index, { value: t }) } }
                 Btn { quiet: true; icon: "󰅖"; tip: "Remove"; onPressed: root.st.dropMark(line.index) }

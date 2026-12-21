@@ -40,9 +40,9 @@ Scroll {
                     color: Commons.Color.foreground; selectionColor: Commons.Color.accent; selectedTextColor: Commons.Color.background
                     readonly property string written: root.st.postText
                     onWrittenChanged: if (!root.st.postEdited) text = written
-                    Component.onCompleted: text = written
+                    Component.onCompleted: text = root.st.postEdited ? root.st.postDraft : written
                     Connections { target: root.st; function onPostEditedChanged() { if (!root.st.postEdited) post.text = post.written } }
-                    onTextChanged: if (activeFocus && text !== written) root.st.postEdited = true
+                    onTextChanged: if (activeFocus) { root.st.postDraft = text; if (text !== written) root.st.postEdited = true }
                     onCursorRectangleChanged: if (activeFocus) view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, Math.max(cursorRectangle.y + cursorRectangle.height - view.height, Math.min(view.contentY, cursorRectangle.y))))
                     Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus()
                     Accessible.name: "Post text"

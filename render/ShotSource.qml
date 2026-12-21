@@ -42,7 +42,8 @@ Item {
             Item {
                 id: patch
                 required property var modelData
-                readonly property bool solid: modelData.kind === "solid"
+                // Anything unknown is covered, never shown.
+                readonly property bool solid: modelData.kind !== "pixel" && modelData.kind !== "blur"
                 x: modelData.x * board.width
                 y: modelData.y * board.height
                 width: Math.max(1, modelData.w * board.width)

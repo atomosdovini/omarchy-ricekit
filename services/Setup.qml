@@ -20,11 +20,15 @@ Item {
     readonly property string wallpaper: raw && raw.wallpaper ? "file://" + raw.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
     signal failed(string message)
 
+    property var next: null
     function detect(monitor) {
+        // The latest request wins; an older answer would describe another screen.
+        if (job.running) { next = monitor; return }
         job.ask([helpers + "/detect.sh", monitor || ""], function (r) {
             if (r.error) root.failed(r.error === "jq" ? "Install jq so RiceKit can read your setup." : "Your setup could not be read. You can still fill it in.")
             else root.raw = r
             root.ready = true
+            if (root.next !== null) { var m = root.next; root.next = null; root.detect(m) }
         })
     }
     // Asks each host, signed out, whether the page is public. Only on request.

@@ -19,7 +19,7 @@ one click away.
 
 ![Opening RiceKit, going through the templates, moving a mark and exporting](docs/media/demo.gif)
 
-<sub>Every picture on this page was made with RiceKit from staged desktops running real Omarchy themes.</sub>
+<sub>Every picture on this page was made with RiceKit from staged desktops running themes and wallpapers that ship with Omarchy.</sub>
 
 ## Install
 
@@ -161,8 +161,8 @@ omarchy-shell shell toggle io.github.atomosdovini.ricekit '{"template": "card"}'
 - **One feature uses the network, and only when you press it:** *Check links* asks GitHub, GitLab,
   Codeberg or SourceHut, signed out, whether a plugin's page is public. Until then a link found
   only in a plugin's git settings is left out.
-- RiceKit does not read your hostname, user name, addresses, window titles or shell history. A
-  detected value that looks like a path, a login or an address is dropped.
+- RiceKit does not read your hostname, user name, addresses or shell history, and drops window
+  titles from the list Hyprland gives it. A detected value that looks like a path, a login or an address is dropped.
 - Hardware details are off until you turn them on.
 - The clipboard is read only when you choose *Paste a picture*.
 - Captures sit in a private folder in memory (`$XDG_RUNTIME_DIR/ricekit`), deleted when RiceKit closes.
@@ -175,7 +175,7 @@ Omarchy 4.6 or newer. Everything RiceKit uses ships with it:
 
 | Tool | For | Without it |
 |---|---|---|
-| `grim` | Capturing | Open or paste a picture |
+| `grim` | Capturing | Required |
 | `slurp` | Regions | Capture a whole screen |
 | `wl-clipboard` | Copying | Export to a file |
 | `jq` | Reading your setup | Required |

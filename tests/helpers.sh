@@ -27,7 +27,7 @@ mkdir "$work/decoy"; touch "$work/decoy/shot.1"
 check "clean ignores folders that are not sessions" '[[ -f "$work/decoy/shot.1" ]]'
 "$session" clean "$dir"
 check "clean removes the session" '[[ ! -e $dir ]]'
-old=$("$session" start); touch "$old/shot.x" "$old/frame.y"; new=$("$session" start)
+old=$("$session" start); touch -d "1 hour ago" "$old/shot.x" "$old/frame.y"; new=$("$session" start)
 check "start sweeps a crashed session" '[[ ! -e $old && -d $new ]]'
 
 frame() { magick -size 320x180 gradient:red-blue "ppm:$work/frame.ppm"; }
@@ -44,4 +44,18 @@ frame; check "refuses a name with a slash" '"$export" save "$work/frame.ppm" "$w
 echo '{}' | "$export" text "$work/out ☕" s.ricekit.json >/dev/null; p=$(echo '{}' | "$export" text "$work/out ☕" s.ricekit.json | jq -r .path)
 check "text files get a free name too" '[[ $p == */s-2.ricekit.json ]]'
 check "detector works without a desktop" 'env -u HYPRLAND_INSTANCE_SIGNATURE PATH=/usr/bin "$here/helpers/detect.sh" | jq -e "type == \"object\"" >/dev/null'
+
+# The studio is gone half way through an export: the file still arrives, the
+# desktop is told, and the private folder goes. notify-send is a stand-in.
+mkdir "$work/bin"; printf '#!/bin/bash\necho "$*" >>"%s/notes"\n' "$work" >"$work/bin/notify-send"; chmod +x "$work/bin/notify-send"
+dir=$("$session" start); touch "$dir/shot.1"
+magick -size 3840x2160 plasma:red-blue "ppm:$dir/frame.1.ppm"
+PATH="$work/bin:$PATH" setsid -f -w "$export" save "$dir/frame.1.ppm" "$work/late" late.png png >/dev/null & studio=$!
+sleep 0.05; kill -9 $studio; wait $studio 2>/dev/null
+other=$("$session" start)
+check "a new session leaves a running export alone" '[[ -e "$dir/frame.1.ppm" && $other != "$dir" ]]'
+"$session" clean "$dir"; sleep 0.2
+check "an export outlives the studio" '[[ $(magick identify -format %wx%h "$work/late/late.png") == 3840x2160 ]]'
+check "and says so on the desktop" 'grep -q "Saved to .*late.png" "$work/notes"'
+check "and leaves nothing behind" '[[ ! -e $dir ]]'
 exit $((fails > 0))

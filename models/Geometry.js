@@ -43,6 +43,15 @@ function customSize(text) {
 
 // Templates draw in a scene of constant area, so type and spacing keep the
 // same visual weight whatever the shape.
+// A point on the whole capture, as a point on the cropped one. Null when it is
+// outside. Without a crop nothing changes.
+function inCrop(point, crop) {
+    if (!crop) return { x: point.x, y: point.y }
+    var x = (point.x - crop.x) / crop.w, y = (point.y - crop.y) / crop.h
+    return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x: x, y: y }
+}
+function outOfCrop(point, crop) { return crop ? { x: crop.x + point.x * crop.w, y: crop.y + point.y * crop.h } : point }
+
 function scene(r) {
     var h = Math.sqrt(SCENE_AREA / r)
     return { w: Math.round(h * r), h: Math.round(h) }

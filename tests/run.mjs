@@ -223,3 +223,21 @@ test("document: saved settings are checked before use", () => {
   assert.equal(d.redactions.length, 0); assert.equal(d.title, ""); assert.equal(d.format, "png"); assert.equal(d.author.length, 300)
   assert.equal(Doc.restore({ background: "image" }).background, "auto")
 })
+
+test("crop: marks move with the picture and leave with what was cut", () => {
+  const right = { x: 0.5, y: 0, w: 0.5, h: 1 }
+  assert.deepEqual(plain(Geometry.inCrop({ x: 0.75, y: 0.2 }, right)), { x: 0.5, y: 0.2 })
+  assert.equal(Geometry.inCrop({ x: 0.3, y: 0.2 }, right), null)
+  assert.deepEqual(plain(Geometry.outOfCrop(Geometry.inCrop({ x: 0.75, y: 0.2 }, right), right)), { x: 0.75, y: 0.2 })
+  assert.deepEqual(plain(Geometry.inCrop({ x: 0.3, y: 0.2 }, null)), { x: 0.3, y: 0.2 })
+})
+
+test("document: pictures and covers are never remembered, unknown templates are refused", () => {
+  const doc = Object.assign(plain(Doc.defaults()), { capture: "file:///a", before: "file:///b", redactions: [{ x: 0, y: 0, w: 1, h: 1, kind: "solid" }] })
+  for (const keys of [Doc.STYLE_KEYS, Doc.REMEMBER_KEYS]) {
+    const kept = plain(Doc.pick(doc, keys))
+    for (const k of ["capture", "before", "live", "redactions", "beforeRedactions", "crop"]) assert.ok(!(k in kept), k)
+  }
+  assert.ok(Doc.known("card"))
+  assert.ok(!Doc.known("cards"))
+})

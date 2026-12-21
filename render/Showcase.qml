@@ -55,13 +55,18 @@ Item {
     readonly property color borderColor: Palette.hex(doc.borderColor, palette.accent)
     readonly property var shown: doc.showMeta ? rows : []
     readonly property var featured: plugins
+    // Marks live on the whole capture. The ones a crop cut away are left out.
+    readonly property var marks: {
+        var out = []
+        ;(doc.marks || landmarks).forEach(function (m) { var p = Geometry.inCrop(m, doc.crop); if (p) out.push(Object.assign({}, m, p)) })
+        return out
+    }
     readonly property string themeName: value("theme") || "Omarchy"
     readonly property string title: doc.title || themeName
     readonly property bool transparent: doc.background === "none"
 
     // The rectangle the capture occupies, for tools laid over the preview.
     readonly property var shotItem: loader.item ? loader.item.shot : null
-    readonly property var markItems: loader.item && loader.item.marks !== undefined ? loader.item.marks : []
     readonly property bool ready: loader.status === Loader.Ready
 
     // The exported picture's size in pixels.

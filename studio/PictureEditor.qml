@@ -10,7 +10,9 @@ Item {
     required property var shot
     property string tool: "solid"
     property int selected: -1
-    readonly property bool before: target === "before"
+    // "Before" only exists in the template that shows it.
+    readonly property bool before: target === "before" && st.doc.template === "compare" && st.beforeUrl !== ""
+    onBeforeChanged: { selected = -1; if (before && tool === "crop") tool = "solid" }
     property string target: "after"
     readonly property var source: before ? st.beforeShot : shot
     readonly property string key: before ? "beforeRedactions" : "redactions"

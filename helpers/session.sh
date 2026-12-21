@@ -47,10 +47,19 @@ import() {
 case ${1:-} in
   start)
     mkdir -p "$base" "$state" && chmod 700 "$base" "$state" || exit 1
-    for old in "$base"/session.*; do sweep "$old"; done
+    for old in "$base"/session.*; do
+      # An export that is still being written cleans up after itself.
+      [[ -n $(find "$old" -maxdepth 1 -name 'frame.*' -mmin -0.5 2>/dev/null) ]] || sweep "$old"
+    done
     mktemp -d "$base/session.XXXXXXXX"
     ;;
-  clean) sweep "${2:-}" ;;
+  clean)
+    is_session "${2:-}" || exit 1
+    # Let an export in progress finish: its helper deletes the frame at the end.
+    rm -f -- "$2"/shot.* "$2"/import
+    for _ in {1..100}; do compgen -G "$2/frame.*" >/dev/null || break; sleep 0.2; done
+    sweep "$2"
+    ;;
   hold)
     [[ -r ${2:-} ]] || say error "There is no capture to keep."
     need magick "Install imagemagick to keep a capture."
@@ -75,7 +84,8 @@ case ${1:-} in
       all) grim -t ppm "$out" 2>/dev/null || say error "The screens could not be captured." ;;
       region)
         need slurp "slurp is missing. Install it to capture a region."
-        area=$(slurp 2>/dev/null) || say error cancelled
+        area=$(slurp 2>/dev/null)
+        case $? in 0) ;; 1) say error cancelled ;; *) say error "slurp stopped working. Try again." ;; esac
         sleep 0.08 # let the selection outline leave the screen
         grim -t ppm -g "$area" "$out" 2>/dev/null || say error "The region could not be captured."
         ;;

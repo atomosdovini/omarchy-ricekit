@@ -55,8 +55,7 @@ Item {
         capture.grab(mode, arg, function (url) {
             root.log("captured")
             studio.taken = new Date()
-            studio.imported = mode !== "monitor"
-            studio.captureUrl = url
+            studio.take(url, mode === "monitor")
             if (window.shown) return
             window.shown = true
         }, function () { if (studio.captureUrl === "") root.dismiss(); else window.shown = true })
@@ -64,10 +63,10 @@ Item {
     // Screens are captured with the studio out of the way.
     function again(mode, arg) {
         if (capture.busy) return
-        studio.set("redactions", []); studio.set("crop", null)
-        studio.past = []; studio.future = []
         if (mode === "file" || mode === "clipboard") return grab(mode, arg)
-        if (mode === "monitor") { arg = arg || monitor; if (arg !== monitor) { monitor = arg; detector.detect(arg) } }
+        if (mode === "monitor") { arg = arg || monitor; monitor = arg }
+        // The theme or the windows may have changed since the last one.
+        detector.detect(monitor)
         window.shown = false
         away.next = function () { root.grab(mode, arg) }
         away.start()
@@ -88,7 +87,7 @@ Item {
         id: window
         shownKeyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "ricekit"
-        onContentRevealedChanged: if (contentRevealed) { root.log("visible"); start.restart() }
+        onContentRevealedChanged: if (contentRevealed) { root.log("visible"); studio.redraw(); start.restart() }
         // The picture decodes on another thread. Enter once both are here.
         readonly property bool go: contentRevealed && studio.shot.ready
         onGoChanged: if (go) start.restart()
