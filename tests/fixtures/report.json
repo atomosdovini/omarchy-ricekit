@@ -1,0 +1,25 @@
+{
+  "theme": "tokyo-night", "themeOrigin": "", "wallpaper": "/home/user/.local/state/omarchy/current/theme/backgrounds/2-quattro.webp",
+  "colors": "mode = \"dark\"\naccent = \"#7aa2f7\"\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\nred = \"#f7768e\"\nyellow = \"#e0af68\"\ngreen = \"#9ece6a\"\ncyan = \"#449dab\"\nblue = \"#7aa2f7\"\nmagenta = \"#ad8ee6\"\n",
+  "omarchyVersion": "4.6.1-1", "terminal": "alacritty", "browser": "chrome", "editor": "nvim", "font": "JetBrainsMono Nerd Font",
+  "files": "org.gnome.Nautilus.desktop", "icons": "Yaru-blue", "cursor": "default", "shell": "/usr/bin/zsh",
+  "cpu": "Intel(R) Core(TM) i7-10850H CPU @ 2.70GHz", "gpu": "GeForce GTX 1650", "memoryKb": 32603796, "kernel": "7.2.3-arch1-3",
+  "wm": "0.56.2", "gapsIn": "5", "gapsOut": "10", "border": 2, "rounding": 0, "barName": "Archipelago", "barId": "io.github.atomosdovini.archipelago",
+  "width": 1920, "height": 1080, "hz": 143.98,
+  "monitor": { "name": "DP-1", "x": 1920, "y": 0, "w": 1536, "h": 864 },
+  "layers": [
+    { "x": 1920, "y": 0, "w": 1536, "h": 864, "namespace": "omarchy-background" },
+    { "x": 1920, "y": 0, "w": 1536, "h": 28, "namespace": "omarchy-bar" }
+  ],
+  "windows": [
+    { "class": "Alacritty", "x": 1932, "y": 40, "w": 760, "h": 812 }, { "class": "Alacritty", "x": 2700, "y": 40, "w": 740, "h": 400 },
+    { "class": "google-chrome", "x": 2700, "y": 450, "w": 740, "h": 400 }, { "class": "Elsewhere", "x": 0, "y": 0, "w": 800, "h": 800 }
+  ],
+  "plugins": [
+    { "id": "io.github.atomosdovini.archipelago", "name": "Archipelago", "kinds": ["bar"], "version": "0.2.0", "author": "atomosdovini", "enabled": true, "origin": "https://github.com/atomosdovini/omarchy-archipelago", "repository": "https://github.com/atomosdovini/omarchy-archipelago" },
+    { "id": "io.github.atomosdovini.dolar-real", "name": "Currency Ticker", "kinds": ["bar-widget"], "version": "1.4.1", "author": "atomosdovini", "enabled": true, "origin": "https://github.com/atomosdovini/omarchy-dolar-real.git", "repository": null },
+    { "id": "me.private", "name": "Private Thing", "kinds": ["service"], "enabled": true, "origin": "git@git.internal:me/private.git", "repository": null },
+    { "id": "some.disabled", "name": "Disabled", "kinds": ["overlay"], "enabled": false, "origin": "", "repository": null },
+    { "id": "../escape", "name": "Bad", "kinds": [], "enabled": true }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.atomosdovini.ricekit",
+  "name": "RiceKit",
+  "version": "1.0.0",
+  "author": "atomosdovini",
+  "license": "MIT",
+  "repository": "https://github.com/atomosdovini/omarchy-ricekit",
+  "description": "Your desktop, ready to share. One shortcut turns your setup into a poster, a blueprint or a collectible card, with your theme, fonts and plugins filled in. Everything stays on your machine.",
+  "kinds": ["overlay", "bar-widget"],
+  "entryPoints": { "overlay": "Overlay.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "RiceKit",
+    "description": "Capture this screen and open RiceKit",
+    "category": "Appearance",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

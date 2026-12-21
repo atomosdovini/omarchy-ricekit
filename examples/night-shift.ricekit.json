@@ -1,0 +1,32 @@
+{
+  "format": "ricekit-setup",
+  "version": 1,
+  "name": "Night shift",
+  "description": "A fictional example: one terminal, one editor, lights off.",
+  "author": "example",
+  "setup": {
+    "theme": "Tokyo Night",
+    "wallpaper": "Quattro",
+    "font": "JetBrains Mono",
+    "bar": "Archipelago",
+    "wm": "Hyprland 0.56.2",
+    "terminal": "Alacritty",
+    "editor": "Neovim",
+    "shell": "Zsh"
+  },
+  "palette": {
+    "background": "#1a1b26",
+    "foreground": "#a9b1d6",
+    "accent": "#7aa2f7",
+    "colors": ["#f7768e", "#e0af68", "#9ece6a", "#449dab", "#7aa2f7", "#ad8ee6"]
+  },
+  "plugins": [
+    {
+      "id": "io.github.atomosdovini.archipelago",
+      "name": "Archipelago",
+      "version": "0.2.0",
+      "repository": "https://github.com/atomosdovini/omarchy-archipelago"
+    }
+  ],
+  "generator": "RiceKit 1.0.0"
+}
