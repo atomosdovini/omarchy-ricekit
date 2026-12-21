@@ -1,0 +1,9 @@
+name: Idea
+description: A feature or a template
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: What would you like to make, description: "The picture or the step you are missing. A sketch helps." }
+    validations: { required: true }
+  - type: checkboxes
+    attributes: { label: Help, options: [{ label: I would like to build it }] }

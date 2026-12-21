@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/atomosdovini/omarchy-ricekit/blob/main/docs/setup-file.schema.json",
+  "title": "RiceKit setup file",
+  "description": "At most 64 KB. RiceKit ignores keys it does not know and drops values it does not accept.",
+  "type": "object",
+  "required": ["format", "version"],
+  "properties": {
+    "format": { "const": "ricekit-setup" },
+    "version": { "const": 1 },
+    "name": { "type": "string", "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 280 },
+    "author": { "type": "string", "maxLength": 60 },
+    "setup": {
+      "type": "object",
+      "propertyNames": { "enum": ["theme", "wallpaper", "font", "bar", "wm", "terminal", "editor", "shell", "os", "browser", "files", "icons", "cursor", "gaps", "border", "rounding"] },
+      "additionalProperties": { "type": "string", "maxLength": 80 }
+    },
+    "links": {
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "pattern": "^https://", "maxLength": 300 },
+        "wallpaper": { "type": "string", "pattern": "^https://", "maxLength": 300 }
+      }
+    },
+    "palette": {
+      "type": "object",
+      "required": ["background", "foreground"],
+      "properties": {
+        "background": { "$ref": "#/$defs/hex" },
+        "foreground": { "$ref": "#/$defs/hex" },
+        "accent": { "$ref": "#/$defs/hex" },
+        "colors": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/hex" } }
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 128 },
+          "name": { "type": "string", "maxLength": 40 },
+          "version": { "type": "string", "maxLength": 20 },
+          "repository": { "type": "string", "pattern": "^https://(github\\.com|gitlab\\.com|codeberg\\.org|git\\.sr\\.ht)/" }
+        }
+      }
+    },
+    "generator": { "type": "string" }
+  },
+  "$defs": { "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }
+}

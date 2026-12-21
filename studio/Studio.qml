@@ -392,7 +392,7 @@ FocusScope {
             // A breath of light when the picture leaves for the disk or clipboard.
             Rectangle { id: light; anchors.fill: parent; color: "white"; opacity: 0; visible: opacity > 0 }
             NumberAnimation { id: flash; target: light; property: "opacity"; from: 0.35; to: 0; duration: Commons.Style.duration(250); easing.type: Easing.OutCubic }
-            NumberAnimation { id: swapIn; target: holder; property: "opacity"; from: 0.15; to: 1; duration: Commons.Style.duration(200); easing.type: Easing.OutCubic }
+            NumberAnimation { id: swapIn; target: holder; property: "opacity"; from: 0.55; to: 1; duration: Commons.Style.duration(180); easing.type: Easing.OutCubic }
         }
     }
 

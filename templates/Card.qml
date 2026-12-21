@@ -13,6 +13,17 @@ Item {
     readonly property real cw: ch / 1.4
     readonly property real u: cw / 500
 
+    // Whole names only: as many as fit, then a count.
+    function names(list) {
+        var out = [], used = 0
+        for (var i = 0; i < list.length; i++) {
+            used += list[i].name.length + 2
+            if (i && used > 34) break
+            out.push(list[i].name)
+        }
+        return out.join(", ") + (out.length < list.length ? " +" + (list.length - out.length) : "")
+    }
+
     Shot {
         id: desk
         s: root.s
@@ -112,7 +123,7 @@ Item {
             Label {
                 s: root.s; size: 14; color: card.soft; anchors.bottom: parent.bottom
                 width: parent.width - 120
-                text: root.s.doc.author || (card.plugins.length ? card.plugins.slice(0, 3).map(function (p) { return p.name }).join(", ") : root.s.value("os"))
+                text: root.s.doc.author || (card.plugins.length ? root.names(card.plugins) : root.s.value("os"))
             }
             Label { s: root.s; size: 14; color: card.soft; anchors.bottom: parent.bottom; anchors.right: parent.right; text: "No. " + root.s.serial(); elide: Text.ElideNone }
         }

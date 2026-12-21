@@ -16,9 +16,10 @@ Item {
 
     component Mono: Label { s: null; font.family: root.s.font; size: root.size * root.s.doc.textScale; elide: Text.ElideNone; color: root.s.roles.ink }
 
-    // A bowl of rice, drawn with characters. Grains take the theme's colours.
+    // A bowl of rice, drawn on the character grid. Grains take the theme's colours.
     readonly property var grains: ["        , ; '       ", "     . ; ' , ; .    ", "   ' ; , : ; ' : ,  ", " , : ; ' , ; : ' ; ,"]
-    readonly property var bowl: ["▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄", "▜██████████████████▛", " ▜████████████████▛ ", "  ▝▜████████████▛▘  ", "     ▀▀▀▀▀▀▀▀▀▀     "]
+    // Width of each half-line of the bowl, in characters.
+    readonly property var bowl: [20, 20, 19, 18, 17, 15, 12]
 
     Column {
         id: text
@@ -53,10 +54,23 @@ Item {
                         }
                     }
                 }
-                // Rows overlap a hair, or rounding leaves seams in the bowl.
-                Column {
-                    spacing: -1.5
-                    Repeater { model: root.bowl; Mono { required property string modelData; text: modelData; color: root.s.roles.accent } }
+                // Solid blocks on the character grid: block glyphs leave seams at large sizes.
+                Item {
+                    width: cell.advanceWidth * 20; height: cell.height * 0.5 * root.bowl.length
+                    TextMetrics { id: cell; font: probe.font; text: "0" }
+                    Mono { id: probe; visible: false }
+                    Repeater {
+                        model: root.bowl
+                        Rectangle {
+                            required property int index
+                            required property int modelData
+                            readonly property real step: cell.height * 0.5
+                            antialiasing: false
+                            x: Math.round((20 - modelData) / 2 * cell.advanceWidth); width: Math.round(modelData * cell.advanceWidth)
+                            y: Math.round(index * step); height: Math.round((index + 1) * step) - y
+                            color: root.s.roles.accent
+                        }
+                    }
                 }
             }
             Column {

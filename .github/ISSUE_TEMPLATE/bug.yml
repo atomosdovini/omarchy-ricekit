@@ -1,0 +1,17 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: "And what you expected. Cover private parts of any screenshot first." }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Steps to see it }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Omarchy version, description: "omarchy-version" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Monitors and scale, placeholder: "1920x1080 at 1.25, 2560x1080 at 1" }
+  - type: textarea
+    attributes: { label: Log, description: "Lines with ricekit from: journalctl --user -b", render: text }

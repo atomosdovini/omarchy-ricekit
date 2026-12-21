@@ -1,0 +1,13 @@
+name: Test
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/run.mjs
+      - run: bash -n helpers/*.sh tests/helpers.sh scripts/build-shaders
+      - run: jq -e . manifest.json docs/setup-file.schema.json examples/*.json >/dev/null
+      - run: sudo apt-get update -q && sudo apt-get install -qy shellcheck
+      - run: shellcheck -S warning helpers/*.sh
