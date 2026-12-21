@@ -17,9 +17,12 @@ One shortcut turns an Omarchy desktop into an image worth sharing.
 ## Status
 
 - [x] Research, 4K export prototype
-- [ ] Models, detection, tests
-- [ ] Rendering and templates
-- [ ] Studio interface
-- [ ] Redaction, sharing text, setup files
-- [ ] Visual QA across palettes and shapes
-- [ ] Documentation, release, marketplace
+- [x] Models, detection, tests
+- [x] Rendering and nine templates
+- [x] Studio interface, keyboard, presets, undo
+- [x] Redaction, sharing text, setup files
+- [x] Visual QA across palettes, shapes, long and empty text
+- [x] Documentation, media, launch kit
+- [ ] Marketplace listing
+
+After 1.0: see the roadmap in [docs/launch.md](docs/launch.md).

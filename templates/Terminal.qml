@@ -75,7 +75,7 @@ Item {
             }
             Column {
                 topPadding: root.s.wide ? 6 : 0
-                Mono { text: root.s.title; font.weight: Font.Bold; color: root.s.roles.accent }
+                Mono { text: root.s.title; font.weight: Font.Bold; color: root.s.roles.accent; elide: Text.ElideRight; width: Math.min(implicitWidth, text.width * (root.s.wide ? 1 : 0.6)) }
                 Mono { text: root.pad("", Math.min(26, root.s.title.length)).replace(/ /g, "─"); color: root.s.roles.soft }
                 Repeater {
                     model: root.facts.slice(0, 10)

@@ -29,6 +29,7 @@ Remove an installed copy first. After editing QML, run `omarchy-restart-shell`.
 ```sh
 node --test tests/run.mjs
 tests/helpers.sh
+tests/redaction.sh      # covers the screen for about 15 s
 omarchy plugin validate .
 ```
 

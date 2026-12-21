@@ -11,7 +11,7 @@ Item {
     readonly property var facts: s.without(["theme"])
     readonly property var words: s.title.split(" ")
     // Break a multi-word name over two lines where there is height for it.
-    readonly property string headline: !s.wide && words.length > 1
+    readonly property string headline: words.length > 1 && (!s.wide || s.title.length > 26)
         ? words.slice(0, Math.ceil(words.length / 2)).join(" ") + "\n" + words.slice(Math.ceil(words.length / 2)).join(" ") : s.title
     readonly property color accent: s.readable(s.palette.accent, s.roles.ground, 3)
 
@@ -22,7 +22,7 @@ Item {
         width: parent.width - root.m * 2
         height: 28
         Label { s: root.s; size: 20; text: root.s.doc.subtitle || "The desktop issue"; width: parent.width * 0.6 }
-        Label { s: root.s; size: 20; anchors.right: parent.right; text: Qt.formatDate(root.s.taken, "MMMM yyyy") }
+        Label { s: root.s; size: 20; anchors.right: parent.right; text: (root.s.wide && root.s.doc.author ? root.s.doc.author + "  /  " : "") + Qt.formatDate(root.s.taken, "MMMM yyyy") }
     }
     Rectangle { x: root.m; width: parent.width - root.m * 2; height: 3; y: folio.y + folio.height + 14; color: root.s.roles.ink; id: rule }
 
@@ -51,7 +51,7 @@ Item {
         renderType: Text.QtRendering
     }
 
-    readonly property real plateY: head.y + head.height + (s.wide ? 0 : 20)
+    readonly property real plateY: head.y + head.height + (s.wide ? Math.max(0, 26 - headSize * 0.13) : 20)
     Shot {
         id: shot
         s: root.s

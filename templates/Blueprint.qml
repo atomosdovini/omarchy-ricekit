@@ -133,6 +133,8 @@ Item {
     Rectangle {
         id: block
         readonly property var cells: [{ label: "Drawing", value: root.s.title }].concat(root.s.without(["theme", "bar", "terminal"]).slice(0, root.side ? 4 : 3), root.s.doc.author ? [{ label: "Drawn by", value: root.s.doc.author }] : [])
+        // The last cell holds the colors and the credit, when there are any.
+        readonly property int count: cells.length + (root.s.doc.showPalette || root.s.doc.credit ? 1 : 0)
         x: root.side ? shot.x : root.m
         width: root.width - x - root.m
         height: root.side ? 74 : 150
@@ -142,16 +144,16 @@ Item {
         border.color: root.rule
         Flow {
             anchors.fill: parent
-            readonly property int columns: root.side ? block.cells.length + 1 : 3
-            readonly property int lines: Math.ceil((block.cells.length + 1) / columns)
+            readonly property int columns: root.side ? block.count : Math.min(3, block.count)
+            readonly property int lines: Math.ceil(block.count / columns)
             Repeater {
-                model: block.cells.concat([{ label: "", value: "" }])
+                model: block.cells.concat(block.count > block.cells.length ? [{ label: "", value: "" }] : [])
                 Item {
                     id: cell
                     required property var modelData
                     required property int index
                     readonly property bool last: index === block.cells.length
-                    width: Math.floor(block.width / parent.columns) * (last ? parent.columns - index % parent.columns : 1)
+                    width: Math.floor(block.width / parent.columns) * (index === block.count - 1 ? parent.columns - index % parent.columns : 1)
                     height: block.height / parent.lines
                     Rectangle { width: 1.5; height: parent.height; color: root.rule; visible: cell.index % cell.parent.columns > 0 }
                     Rectangle { height: 1.5; width: parent.width; color: root.rule; visible: cell.index >= cell.parent.columns }

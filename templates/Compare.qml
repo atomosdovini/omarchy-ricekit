@@ -79,13 +79,14 @@ Item {
     }
 
     Item {
+        id: footer
         x: root.side ? root.m : shot.x; width: root.side ? root.width - root.m * 2 : shot.width; height: root.foot
         y: root.side && !root.row ? root.height - root.m * 0.62 - height / 2 - 18 : shot.y + shot.height + 26
         Row {
             spacing: 20; height: parent.height
-            Grains { s: root.s; size: 46; visible: root.s.doc.showPalette; anchors.verticalCenter: parent.verticalCenter }
-            Label { s: root.s; size: 28; font.weight: Font.Bold; text: root.s.title; anchors.verticalCenter: parent.verticalCenter }
+            Grains { id: grains; s: root.s; size: 46; visible: root.s.doc.showPalette; anchors.verticalCenter: parent.verticalCenter }
+            Label { s: root.s; size: 28; font.weight: Font.Bold; text: root.s.title; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, footer.width - (grains.visible ? grains.width + 20 : 0) - (credit.visible ? credit.width + 40 : 0)) }
         }
-        Credit { s: root.s; size: 20; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter }
+        Credit { id: credit; s: root.s; size: 20; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter }
     }
 }

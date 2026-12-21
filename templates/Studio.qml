@@ -78,7 +78,7 @@ Item {
                 height: parent.height
                 spacing: 36
                 Repeater {
-                    model: root.s.without(["theme", "os", "wm", "shell"]).slice(0, Math.max(0, Math.floor((caption.width - name.width - 190) / 185)))
+                    model: root.s.without(["theme", "os", "wm", "shell"]).slice(0, Math.max(0, Math.floor((caption.width - name.width - credit.width - 36) / 226)))
                     Column {
                         id: fact
                         required property var modelData
@@ -88,7 +88,7 @@ Item {
                         Label { s: root.s; size: 20; text: fact.modelData.value; width: Math.min(implicitWidth, 190) }
                     }
                 }
-                Credit { s: root.s; size: 19; anchors.bottom: parent.bottom; anchors.bottomMargin: 4 }
+                Credit { id: credit; s: root.s; size: 19; anchors.bottom: parent.bottom; anchors.bottomMargin: 4 }
             }
         }
 

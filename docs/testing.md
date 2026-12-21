@@ -5,6 +5,7 @@
 ```sh
 node --test tests/run.mjs      # models: shapes, colors, privacy filter, URLs, setup files, text
 tests/helpers.sh               # capture and export helpers, in throwaway folders
+tests/redaction.sh             # renders every template and looks for covered pixels; covers the screen for 15 s
 omarchy plugin validate .
 ```
 

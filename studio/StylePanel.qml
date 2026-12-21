@@ -62,7 +62,7 @@ Scroll {
             onPicked: function (id) { root.st.background(id) }
         }
         Colors { visible: root.d.background === "color" || root.d.background === "gradient"; label: "Color"; swatches: root.st.swatches; value: root.d.color; onPicked: function (c) { root.st.set("color", c) } }
-        Colors { visible: root.d.background === "gradient"; label: "Second colour"; swatches: root.st.swatches; value: root.d.color2; onPicked: function (c) { root.st.set("color2", c) } }
+        Colors { visible: root.d.background === "gradient"; label: "Second color"; swatches: root.st.swatches; value: root.d.color2; onPicked: function (c) { root.st.set("color2", c) } }
         Txt { visible: root.d.background === "none"; width: parent.width; dim: true; wrapMode: Text.WordWrap; text: root.d.format === "jpg" ? "JPEG has no transparency. Choose PNG or WebP under Share." : "The page is transparent." }
     }
 

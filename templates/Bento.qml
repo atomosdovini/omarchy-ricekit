@@ -51,7 +51,7 @@ Item {
         border.width: root.s.near(color, root.s.roles.ground) ? 1 : 0
         border.color: root.s.roles.line
         Label { id: tn; s: root.s; x: 24; y: 22; size: root.s.wide ? 28 : 34; width: parent.width - 48; wrapMode: Text.WordWrap; maximumLineCount: 2; font.weight: Font.Bold; lineHeight: 1.05; color: root.s.palette.foreground; text: root.s.title }
-        Label { s: root.s; x: 24; anchors.top: tn.bottom; anchors.topMargin: 6; size: 19; color: root.s.readable(root.s.mix(root.s.palette.foreground, root.s.palette.background, 0.35), root.s.palette.background, 4.5); text: root.s.palette.background }
+        Label { s: root.s; x: 24; anchors.top: tn.bottom; anchors.topMargin: 6; size: 19; color: root.s.readable(root.s.mix(root.s.palette.foreground, root.s.palette.background, 0.35), root.s.palette.background, 4.5); text: root.s.doc.author || root.s.palette.background; width: parent.width - 48 }
         Row {
             id: grainRow
             anchors.horizontalCenter: parent.horizontalCenter
@@ -97,7 +97,7 @@ Item {
             height: root.s.wide ? parent.height : (under.hasPlugins ? parent.height * 0.62 : parent.height)
             Facts {
                 s: root.s
-                rows: root.facts.slice(0, root.s.wide ? columns * Math.max(1, Math.floor((factTile.height - 10) / 58)) : Math.floor((factTile.height - 60) / 84))
+                rows: root.facts.slice(0, root.s.wide ? columns * Math.max(1, Math.floor((factTile.height - 10) / 58)) : Math.max(1, Math.floor((factTile.height - 24) / 84)))
                 x: 26; width: parent.width - 52
                 anchors.verticalCenter: root.s.wide ? parent.verticalCenter : undefined
                 y: root.s.wide ? 0 : 28
@@ -108,6 +108,7 @@ Item {
             }
         }
         Tile {
+            id: plugTile
             visible: under.hasPlugins
             x: root.s.wide ? factTile.width + root.g : 0
             y: root.s.wide ? 0 : factTile.height + root.g
@@ -118,17 +119,17 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 7
                 Repeater {
-                    model: root.s.featured.slice(0, Math.max(1, Math.floor((factTile.height - 30) / 36)) > 4 ? 4 : 3)
+                    model: root.s.featured.slice(0, Math.max(1, Math.min(4, Math.floor((plugTile.height - 46) / (root.s.wide ? 34 : 40)))))
                     Row {
                         id: plug
                         required property var modelData
                         required property int index
                         spacing: 12
                         Grain { width: 10; height: 24; color: root.s.readable(root.s.palette.colors[plug.index % 6], root.s.roles.surface, 1.6); anchors.verticalCenter: parent.verticalCenter }
-                        Label { s: root.s; size: root.s.wide ? 21 : 24; text: plug.modelData.name; width: Math.min(implicitWidth, factTile.width) }
+                        Label { s: root.s; size: root.s.wide ? 21 : 24; text: plug.modelData.name; width: Math.min(implicitWidth, plugTile.width - 74) }
                     }
                 }
-                Credit { s: root.s; size: 18; showAuthor: false; topPadding: 2 }
+                Credit { s: root.s; size: 18; showAuthor: !root.s.doc.showPalette; topPadding: 2 }
             }
         }
     }
