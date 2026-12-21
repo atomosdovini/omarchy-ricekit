@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.Ui as Ui
 import "services"
 import "studio"
+import "host"
 
 // RiceKit's entry point. The shell loads this file when it is summoned and
 // unloads it when it is dismissed, so nothing runs while it is closed.
@@ -20,8 +21,13 @@ Item {
     property string omarchyPath: ""
     property var service: null
     property bool opened: false
-    // Nothing is captured, shown or drawn while the session is locked.
-    property bool locked: false
+    // Nothing is captured, shown or drawn unless the session is known to be
+    // unlocked. The host's own state closes RiceKit the moment it changes; it
+    // reaches an overlay through the bar button, and directly once the shell
+    // provides it. The helper's watcher covers a bar without the button.
+    readonly property bool hostLocked: Host.sessionLocked || !!(shell && shell.sessionLocked)
+    onHostLockedChanged: if (hostLocked) seal(true)
+    property bool locked: true
 
     readonly property string helpers: decodeURIComponent(Qt.resolvedUrl("helpers").toString().replace(/^file:\/\//, ""))
     property string monitor: ""
@@ -31,12 +37,12 @@ Item {
 
     function open(payloadJson) {
         if (opened) return
+        if (hostLocked) { Qt.callLater(dismiss); return }
         t0 = Date.now()
         var p = {}
         try { p = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
         trace = p.trace === true
         opened = true
-        locked = false
         var focused = Hyprland.focusedMonitor
         monitor = typeof p.monitor === "string" && /^[A-Za-z0-9_.:-]{1,64}$/.test(p.monitor) ? p.monitor : focused ? focused.name : ""
         var doc = settings.load()
@@ -44,19 +50,28 @@ Item {
         if (typeof p.template === "string") studio.template(p.template.replace(/[^a-z]/g, ""))
         studio.past = []
         detector.detect(monitor)
+        first = p.mode === "region" || p.mode === "all" ? p.mode : "monitor"
+    }
+    // The watcher has established that the session is unlocked.
+    property string first: ""
+    function begin() {
+        if (!opened || hostLocked) return seal(true)
+        locked = false
         // A picture of the desktop is taken before anything of RiceKit is on it.
-        capture.start(function () { root.grab(p.mode === "region" || p.mode === "all" ? p.mode : "monitor", monitor) })
+        capture.start(function () { root.grab(root.first, root.monitor) })
     }
     function close() {
         if (opened) settings.save(studio.doc)
         window.shown = false
         opened = false
-    }
-    // The session was locked: stop a capture on its way, let go of every
-    // picture, delete the private files and close.
-    function seal() {
-        if (locked) return
         locked = true
+    }
+    // The session was locked, or might be: stop a capture on its way, let go of every
+    // picture, delete the private files and close.
+    function seal(known) {
+        if (!opened) return
+        locked = true
+        if (!known) Quickshell.execDetached(["notify-send", "-a", "RiceKit", "RiceKit", "RiceKit closed because it could not confirm that the session is unlocked."])
         away.stop()
         window.shown = false
         capture.end()
@@ -91,7 +106,7 @@ Item {
     }
     Timer { id: away; property var next; interval: 220; onTriggered: next() }
 
-    Session { id: capture; helpers: root.helpers; watching: root.opened; onFailed: function (m) { root.report(m) } onLocked: root.seal() }
+    Session { id: capture; helpers: root.helpers; watching: root.opened; onFailed: function (m) { root.report(m) } onUnlocked: root.begin(); onLocked: function (known) { root.seal(known) } }
     Detector { id: detector; helpers: root.helpers; onFailed: function (m) { studio.fail(m) } onReadyChanged: root.log("detected") }
     Store { id: settings }
     // Before the studio is up, a message has to go through the desktop.

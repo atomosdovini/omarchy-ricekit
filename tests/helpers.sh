@@ -9,6 +9,9 @@ mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
 trap 'rm -rf "$work"' EXIT
 fails=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
+# Nobody in this sandbox can say whether the session is locked, and RiceKit only
+# captures when someone does. This stand-in says it is not.
+mkdir "$work/free"; printf '#!/bin/bash\necho false\n' >"$work/free/omarchy-shell"; chmod +x "$work/free/omarchy-shell"; PATH="$work/free:$PATH"
 session="$here/helpers/session.sh" export="$here/helpers/export.sh"
 
 dir=$("$session" start)
@@ -78,11 +81,22 @@ dir=$("$session" start); P="$work/lock:$PATH"
 check "captures while unlocked" 'PATH="$P" "$session" grab "$dir" monitor X | jq -e .path >/dev/null'; rm -f "$dir"/shot.*
 check "drops a capture the lock overtook" '[[ $(PATH="$work/late-lock:$P" "$session" grab "$dir" monitor X | jq -r .error) == locked && -z $(find "$dir" -type f) ]]'
 check "refuses to capture while locked" '[[ $(PATH="$P" "$session" grab "$dir" monitor X | jq -r .error) == locked && -z $(find "$dir" -type f) ]]'
-rm "$work/locked"; mkfifo "$work/in"; PATH="$P" "$session" watch <"$work/in" >"$work/watch" & w=$!
+rm "$work/locked"
+mkdir "$work/mute"; for f in omarchy-shell hyprctl; do printf '#!/bin/bash\nexit 1\n' >"$work/mute/$f"; done; chmod +x "$work"/mute/*
+check "refuses to capture when nobody knows the lock state" '[[ $(PATH="$work/mute:$P" "$session" grab "$dir" monitor X | jq -r .error) == unknown && -z $(find "$dir" -type f) ]]'
+for f in omarchy-shell hyprctl; do printf '#!/bin/bash\nexec sleep 5\n' >"$work/mute/$f"; done
+check "refuses to capture when the answers time out" '[[ $(PATH="$work/mute:$P" "$session" grab "$dir" monitor X | jq -r .error) == unknown ]]'
+rm "$work/mute/hyprctl"
+check "one clear answer is enough" 'PATH="$work/mute:$P" "$session" grab "$dir" monitor X | jq -e .path >/dev/null'; rm -f "$dir"/shot.*
+printf '#!/bin/bash\necho "{\\"locked\\": true}"\n' >"$work/mute/hyprctl"; chmod +x "$work/mute/hyprctl"
+check "either of them can say it is locked" '[[ $(PATH="$work/mute:$P" "$session" grab "$dir" monitor X | jq -r .error) == locked ]]'
+rm "$work/mute/hyprctl"; printf '#!/bin/bash\nexit 1\n' >"$work/mute/hyprctl"; cp "$work/mute/hyprctl" "$work/mute/omarchy-shell"; chmod +x "$work"/mute/*
+check "the watcher reports an unknown state" '[[ $(PATH="$work/mute:$P" "$session" watch </dev/null) == unknown ]]'
+mkfifo "$work/in"; PATH="$P" "$session" watch <"$work/in" >"$work/watch" & w=$!
 exec 9>"$work/in"; sleep 0.2; touch "$work/locked"; echo >&9; sleep 0.2
-check "the watcher answers at once when asked" '[[ $(<"$work/watch") == locked ]]'
+check "the watcher answers at once when asked" '[[ $(<"$work/watch") == $'"'"'unlocked\nlocked'"'"' ]]'
 rm "$work/locked"; exec 9>&-; wait $w
-check "the watcher stops with the studio" 'PATH="$P" timeout 1 "$session" watch </dev/null; [[ $? == 0 ]]'
+check "the watcher stops with the studio" 'PATH="$P" timeout 1 "$session" watch </dev/null >/dev/null'
 "$session" clean "$dir"
 
 # The studio is gone half way through an export: the file still arrives, the

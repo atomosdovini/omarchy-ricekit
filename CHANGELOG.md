@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 (2026-12-21)
+
+- RiceKit captures only when the session is known to be unlocked. When the lock state cannot be
+  established, it closes and says why.
+- With RiceKit's button on the bar, the lock closes it the moment it happens.
+
 ## 1.0.1 (2026-12-21)
 
 From the marketplace review:

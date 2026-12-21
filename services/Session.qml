@@ -12,7 +12,9 @@ Item {
     // While true, the session's lock is watched.
     property bool watching: false
     signal failed(string message)
-    signal locked()
+    // The first answer after `watching`, then any answer but "unlocked".
+    signal unlocked()
+    signal locked(bool known)
     // Looks at the lock now instead of within the next second.
     function look() { if (watch.running) watch.write("\n") }
 
@@ -34,7 +36,7 @@ Item {
         if (!dir) return false
         return job.ask([helpers + "/session.sh", "grab", dir, mode, arg || ""], function (r) {
             if (r.path) callback(root.url(r.path))
-            else if (r.error === "locked") root.locked()
+            else if (r.error === "locked" || r.error === "unknown") root.locked(r.error === "locked")
             else if (r.error === "cancelled") { if (cancelled) cancelled() }
             else { root.failed(r.error); if (cancelled) cancelled() }
         })
@@ -51,7 +53,9 @@ Item {
         command: [root.helpers + "/session.sh", "watch"]
         running: root.watching
         stdinEnabled: true
-        stdout: SplitParser { onRead: function (line) { if (line === "locked") root.locked() } }
+        stdout: SplitParser { onRead: function (line) { if (line === "unlocked") root.unlocked(); else root.locked(line === "locked") } }
+        // Without the watcher nobody would notice a lock.
+        onExited: if (root.watching) root.locked(false)
     }
     // Outlives this item, so closing in the middle of a capture still cleans up.
     Component.onDestruction: end()
