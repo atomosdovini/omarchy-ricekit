@@ -24,6 +24,8 @@ tell() {
 
 folder() {
   local dir=$1
+  # The tilde is what the user typed, matched as text.
+  # shellcheck disable=SC2088
   case $dir in
     "") dir="$(xdg-user-dir PICTURES 2>/dev/null)"; [[ -n $dir && $dir != "$HOME" && $dir != "$HOME/" ]] || dir="$HOME/Pictures"; dir="$dir/RiceKit" ;;
     "~") dir=$HOME ;;
